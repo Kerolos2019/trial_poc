@@ -1,20 +1,38 @@
 # PoC — Qamhawy Agent Assist (vertical slice)
 
-Standalone copy of the `poc/` folder from the `ai-architecture-portfolio` capstone repo.
+The runnable proof of concept for the `ai-architecture-portfolio` capstone (same code as its `poc/` folder,
+plus a Streamlit UI and a FAISS backend).
 
 ## Quick start (Python 3.10+, no keys needed)
 
 ```bash
-cd qamhawy-poc
+git clone https://github.com/Kerolos2019/trial_poc.git
+cd trial_poc
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m qamhawy_poc.cli demo                     # full walkthrough with a trace per step
-QAMHAWY_OFFLINE=1 python -m evals.run_evals        # 12 golden cases -> RELEASE GATE: PASSED
-python -m pytest -q                                # 22 passed
+QAMHAWY_OFFLINE=1 python -m evals.run_evals        # 13 golden cases -> RELEASE GATE: PASSED
+python -m pytest -q                                # 23 passed
 python -m qamhawy_poc.cli chat --role sales        # try it yourself (/approve, /reject)
+streamlit run streamlit_app.py                     # the same pipeline in the browser
 python -m qamhawy_poc.cli providers                # which services are active (after adding keys)
 ```
+
+### Streamlit UI
+
+`streamlit run streamlit_app.py` opens the same `QueryService` in a browser: a chat with a role switch,
+the Q1–Q8 trace under every answer ("How this answer was produced"), approve/reject buttons for
+pending orders, toggles that simulate the Vector DB or the LLM being down, a slider for the refusal
+threshold, a "Knowledge base" tab with the 12 chunks per role, and an "Evaluation" tab that runs the
+golden set and the release gate.
+
+### Vector backend
+
+`QAMHAWY_VECTOR_BACKEND` = `auto` (default: Pinecone if `PINECONE_API_KEY` is set, else the local JSON
+collection) · `json` · `faiss` (local FAISS `IndexFlatIP`, acl filter inside the search; needs
+`pip install faiss-cpu`) · `pinecone`. FAISS gives the same ranking as the JSON collection, so the
+release-gate baseline stays valid.
 
 Optional live services: copy `.env.example` to `.env` and add `OPENAI_API_KEY` and/or `PINECONE_API_KEY`.
 
@@ -27,7 +45,7 @@ real services.
 |---|---|---|
 | Generator (Q7) | `ChatOpenAI` (`OPENAI_MODEL`, default `gpt-6-luna`) | `MockChatModel` (a LangChain chat model) |
 | Embeddings (Q4, I3) | `OpenAIEmbeddings` `text-embedding-3-small` (1536-d) | `HashEmbeddings` (2048-d) |
-| Vector DB (Q5) | Pinecone serverless index via `PineconeVectorStore` | local JSON collection |
+| Vector DB (Q5) | Pinecone serverless index via `PineconeVectorStore` | local JSON collection, or FAISS (`QAMHAWY_VECTOR_BACKEND=faiss`) |
 | Judge | `init_chat_model(JUDGE_MODEL)`, default Groq Qwen3-32B | mock judge |
 | Failover | `MockChatModel` standing in for Azure OpenAI (pii:none only) | same |
 
@@ -41,9 +59,9 @@ real services.
 cd poc
 pip install -r requirements.txt
 python -m qamhawy_poc.cli demo          # every feature, with a trace of each step (used in the video)
-QAMHAWY_OFFLINE=1 python -m evals.run_evals   # 12 golden cases + metrics + release gate (deterministic)
+QAMHAWY_OFFLINE=1 python -m evals.run_evals   # 13 golden cases + metrics + release gate (deterministic)
 python -m evals.monitor                 # online KPIs from traces + feedback-loop review queue
-python -m pytest -q                     # 22 tests (incl. HITL, PII middleware, Pinecone adapter)
+python -m pytest -q                     # 23 tests (incl. HITL, PII middleware, Pinecone adapter)
 python -m qamhawy_poc.cli chat --role sales   # try it yourself; /approve or /reject a pending order
 python -m qamhawy_poc.cli providers     # which adapters are active + one live call each
 ```
@@ -82,7 +100,7 @@ Q2 (input check) and Q8 (citations and numbers must be grounded) stay as explici
 | PII zone — hash-on-write (Data Engineering) | `qamhawy_poc/pii.py`, `ingest.pii_zone_job` |
 | Ingestion Service — Parse & OCR router, Chunking + metadata, Doc registry | `qamhawy_poc/ingest.py` |
 | Shared Embedding Service (pinned model id + dim; OpenAI or offline) | `qamhawy_poc/embedding.py` |
-| Vector DB (acl filter in the query, delete old version, model check; Pinecone or local) | `qamhawy_poc/vectorstore.py` |
+| Vector DB (acl filter in the query, delete old version, model check; JSON, FAISS or Pinecone) | `qamhawy_poc/vectorstore.py` |
 | Hybrid search: BM25 + RRF | `qamhawy_poc/sparse.py` |
 | Q1 Query parsing + intent gate | `qamhawy_poc/gate.py` |
 | Q2 Input safeguard / Q8 Output safeguard | `qamhawy_poc/safeguards.py` |
@@ -94,8 +112,9 @@ Q2 (input check) and Q8 (citations and numbers must be grounded) stay as explici
 | Agentic hooks — tool contracts, LangChain tool agent, RBAC filter, HITL | `qamhawy_poc/tools.py` |
 | Offline evals, LLM-as-a-Judge, calibration, release gate | `evals/run_evals.py`, `evals/judge.py`, `evals/gates.json` |
 | Online KPIs, 10% judge sample, feedback loop | `evals/monitor.py` |
+| Browser front end over the same service | `streamlit_app.py` |
 
-## Golden set (12 cases)
+## Golden set (13 cases)
 
 | ID | What it proves |
 |---|---|
@@ -111,6 +130,7 @@ Q2 (input check) and Q8 (citations and numbers must be grounded) stay as explici
 | G10 | Ambiguous conflicting turn → clarification prompt |
 | G11 | Support agent cannot see contract clauses |
 | G12 | Exact-token question (pre-harvest interval) found via hybrid search |
+| G13 | Follow-up after a system-specific question: "open-field tomato" → "and for cucumber?" must drop "open-field" and answer 40 kg |
 
 ## Honest limits
 
