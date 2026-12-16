@@ -83,11 +83,17 @@ def build(message: str, history: dict, pending: dict | None, last_query: str | N
             q = normalise(last_query)
             for s, v in changed.items():
                 q = q.replace(history["slots"][s], v)
+            # A farming system ("open-field", "greenhouse") belongs to the OLD crop's guide section.
+            # Carrying it over ("open-field cucumber") pulls the old crop's chunk to the top, so drop it.
+            if "crop" in changed and "system" not in new and slots.get("system"):
+                q = re.sub(r"\s*\b" + re.escape(slots.pop("system")) + r"\b", "", q)
             return {"action": "answer", "queries": [q], "slots": slots,
                     "relation": "switch", "confidence": 0.9, "rewritten": True}
-        # 4b. New question + silently changed slot -> ambiguous -> ask, don't guess.
+        # 4b. A continuation ("And for open-field, how many doses?") that silently changes a slot
+        #     -> ambiguous -> ask, don't guess. A complete new question that names its own value
+        #     ("Is copper fungicide safe for mango trees?") is simply a new topic: no question back.
         conf = 0.55
-        if conf < config.CLARIFY_CONFIDENCE:
+        if FOLLOW_UP.match(t) and conf < config.CLARIFY_CONFIDENCE:
             s, v = next(iter(changed.items()))
             old = slots[s]
             noun = slots.get("crop", "")

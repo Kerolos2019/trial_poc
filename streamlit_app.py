@@ -229,7 +229,7 @@ with tab_kb:
 
 with tab_evals:
     st.markdown("#### The golden set and the release gate")
-    st.caption("Twelve cases, each proving one behaviour, scored on every stage - then the gate "
+    st.caption("The golden cases, each proving one behaviour, scored on every stage - then the gate "
                "decides whether this version of the code could ship.")
     if config.MIN_RERANK_SCORE != 0.40:
         st.warning(f"The sidebar threshold is {config.MIN_RERANK_SCORE:.2f}, not the tuned 0.40. "
