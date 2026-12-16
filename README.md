@@ -46,7 +46,7 @@ real services.
 | Generator (Q7) | `ChatOpenAI` (`OPENAI_MODEL`, default `gpt-6-luna`) | `MockChatModel` (a LangChain chat model) |
 | Embeddings (Q4, I3) | `OpenAIEmbeddings` `text-embedding-3-small` (1536-d) | `HashEmbeddings` (2048-d) |
 | Vector DB (Q5) | Pinecone serverless index via `PineconeVectorStore` | local JSON collection, or FAISS (`QAMHAWY_VECTOR_BACKEND=faiss`) |
-| Judge | `init_chat_model(JUDGE_MODEL)`, default Groq Qwen3-32B | mock judge |
+| Judge | `init_chat_model(JUDGE_MODEL)`, default Groq Qwen3.8-27B | mock judge |
 | Failover | `MockChatModel` standing in for Azure OpenAI (pii:none only) | same |
 
 > **Production is different on purpose.** The architecture runs Qwen2.5-14B, BGE-M3 and Qdrant

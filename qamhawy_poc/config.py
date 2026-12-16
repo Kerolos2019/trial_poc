@@ -60,7 +60,7 @@ GATE_CONFIDENCE = 0.9                       # only short-circuit when this sure
 # --- LLM Gateway = LangChain create_agent + middleware (Section E) ---
 # The judge uses a DIFFERENT model family than the generator (OpenAI generates, Qwen judges)
 # to limit self-preference bias. Any LangChain "provider:model" string works.
-JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "groq:qwen/qwen3-32b")
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "groq:qwen/qwen3.8-27b")   # qwen3-32b was retired by Groq
 BREAKER_FAILS = 3                           # consecutive failures that open the circuit
 BREAKER_COOLDOWN_S = 30                     # half-open test after this long
 MODEL_CALLS_PER_QUESTION = 2                # ModelCallLimitMiddleware: denial-of-wallet guard
